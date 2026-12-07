@@ -2171,14 +2171,14 @@ files = [
 
 [[package]]
 name = "neuro-admin-client"
-version = "26.11.1"
+version = "26.12.3"
 description = "Internal client for Apolo admin service"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "neuro_admin_client-26.11.1-py3-none-any.whl", hash = "sha256:45b0eb7841276413ccb8121ee7a642acebdc054bd638114ab6cb4ad4d8fc5b1c"},
-    {file = "neuro_admin_client-26.11.1.tar.gz", hash = "sha256:ecbc14a6945e3bca0e4a24ad14a15f31630e37d3326f4e341ea049a7333744cb"},
+    {file = "neuro_admin_client-26.12.3-py3-none-any.whl", hash = "sha256:767ac3bac7464f113e3ecec71f1f70b33b2e78e882ed4246eb9d0f9370390dd8"},
+    {file = "neuro_admin_client-26.12.3.tar.gz", hash = "sha256:1e6d1ee9ba581a1170f9c3b5315758f182b281e421caf43f824e9e2ad7e38953"},
 ]
 
 [package.dependencies]
@@ -3712,4 +3712,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<3.15"
-content-hash = "57d216b1a395b14a52e14b11d6ca2cd52d76df0a4dfdc53fc32e5acff0dc2f5c"
+content-hash = "8bc246774e0e91d9d928396ab578da2e791a6866c0064977faa6561cee4b2026"
