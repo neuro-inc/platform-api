@@ -96,7 +96,10 @@ class JobFilter:
         if self.logs_removed is not None:
             return self.logs_removed == job.logs_removed
         if self.org_project_hash is not None:
-            return self.org_project_hash == job.org_project_hash
+            org_project_hash = self.org_project_hash
+            if isinstance(org_project_hash, str):
+                org_project_hash = bytes.fromhex(org_project_hash)
+            return org_project_hash == job.org_project_hash
         return True
 
 

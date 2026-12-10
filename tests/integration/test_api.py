@@ -4731,12 +4731,14 @@ class TestJobs:
         job = await jobs_client.get_job_by_id(job_id)
         org_project_hash = job["org_project_hash"]
 
-        hostname = f"{job_name}--{org_project_hash}.jobs.neu.ro"
-        jobs = await jobs_client.get_all_jobs({"hostname": hostname})
+        named_hostname = URL(job["http_url_named"]).host
+        assert named_hostname == f"{job_name}--{org_project_hash}.jobs.neu.ro"
+        jobs = await jobs_client.get_all_jobs({"hostname": named_hostname})
         job_ids = {job["id"] for job in jobs}
         assert job_ids == {job_id}
 
-        hostname = f"{job_id}.jobs.neu.ro"
+        hostname = URL(job["http_url"]).host
+        assert hostname == f"{job_id}.jobs.neu.ro"
         jobs = await jobs_client.get_all_jobs({"hostname": hostname})
         job_ids = {job["id"] for job in jobs}
         assert job_ids == {job_id}
@@ -4744,13 +4746,11 @@ class TestJobs:
         # other base domain name
         hostname = f"{job_name}--{org_project_hash}.example.org"
         jobs = await jobs_client.get_all_jobs({"hostname": hostname})
-        job_ids = {job["id"] for job in jobs}
-        assert job_ids == {job_id}
+        assert not jobs
 
         hostname = f"{job_id}.example.org"
         jobs = await jobs_client.get_all_jobs({"hostname": hostname})
-        job_ids = {job["id"] for job in jobs}
-        assert job_ids == {job_id}
+        assert not jobs
 
         # non-existing names
         hostname = f"nonexisting--{org_project_hash}.jobs.neu.ro"

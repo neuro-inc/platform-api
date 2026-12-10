@@ -856,11 +856,12 @@ class JobsHandler:
         with log_debug_time(f"Retrieved job access tree for user '{user.name}'"):
             tree = await self._auth_client.get_permissions_tree(user.name, "job:")
 
+        query_filter = self._job_filter_factory.create_from_query(
+            request.query  # type: ignore
+        )
         try:
             bulk_job_filter = BulkJobFilterBuilder(
-                query_filter=self._job_filter_factory.create_from_query(
-                    request.query  # type: ignore
-                ),
+                query_filter=query_filter,
                 access_tree=tree,
             ).build()
         except JobFilterException:
@@ -875,7 +876,13 @@ class JobsHandler:
             if limit <= 0:
                 raise ValueError("limit should be > 0")
 
-        async with self._iter_filtered_jobs(bulk_job_filter, reverse, limit) as jobs:
+        hostname = request.query.get("hostname")
+        async with self._iter_filtered_jobs(
+            bulk_job_filter, reverse, None if hostname is not None else limit
+        ) as jobs:
+            if hostname is not None:
+                jobs = self._iter_hostname_jobs(jobs, hostname, query_filter)
+
             if limit is not None:
 
                 async def limit_filter(
@@ -939,6 +946,25 @@ class JobsHandler:
             await response.write(b"]}")
             await response.write_eof()
             return response
+
+    async def _iter_hostname_jobs(
+        self, jobs: AsyncIterator[Job], hostname: str, query_filter: JobFilter
+    ) -> AsyncIterator[Job]:
+        host_filter = JobFilter(
+            statuses={JobStatus(value) for value in JobStatus.active_values()},
+            ids=query_filter.ids,
+            name=query_filter.name,
+            org_project_hash=query_filter.org_project_hash,
+        )
+        host_job_ids = {
+            job.id
+            for job in await self._jobs_service.get_all_jobs(host_filter)
+            if hostname in job.http_hosts
+        }
+        readable_jobs = [job async for job in jobs if job.id in host_job_ids]
+        if host_job_ids and host_job_ids == {job.id for job in readable_jobs}:
+            for job in readable_jobs:
+                yield job
 
     @asyncgeneratorcontextmanager
     async def _iter_filtered_jobs(
