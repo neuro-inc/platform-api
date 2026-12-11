@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from typing import Any
 from unittest import mock
@@ -8,7 +8,7 @@ import neuro_config_client
 import pytest
 from aiohttp.test_utils import TestClient
 from jose import jwt
-from neuro_auth_client import AuthClient, User as AuthUser
+from neuro_auth_client import AuthClient, Permission, User as AuthUser
 from neuro_auth_client.client import ClientSubTreeViewRoot
 from neuro_auth_client.security import AuthScheme, setup_security
 
@@ -40,8 +40,22 @@ class _AuthClient(AuthClient):
     ) -> ClientSubTreeViewRoot:
         return make_access_tree(self.trees.get(name, {}))
 
+    async def get_missing_permissions(
+        self,
+        name: str,
+        permissions: Sequence[Permission | Sequence[Permission]],
+        token: str | None = None,
+    ) -> Sequence[Permission]:
+        tree = make_access_tree(self.trees.get(name, {}))
+        missing: list[Permission] = []
+        for item in permissions:
+            alternatives = [item] if isinstance(item, Permission) else item
+            if not any(tree.allows(perm) for perm in alternatives):
+                missing.extend(alternatives)
+        return missing
 
-class TestJobsHandlerHostname:
+
+class TestJobsHandlerGetAll:
     @pytest.fixture
     def auth_client(self) -> _AuthClient:
         return _AuthClient({})
@@ -99,18 +113,29 @@ class TestJobsHandlerHostname:
         self,
         client: TestClient[Any, Any],
         user_name: str,
-        hostname: str,
-        **params: str,
+        hostname: str | None = None,
+        **params: str | list[str],
     ) -> list[str]:
+        if hostname is not None:
+            params["hostname"] = hostname
         token = jwt.encode({"identity": user_name}, "secret", algorithm="HS256")
         async with client.get(
             "/jobs",
-            params={"hostname": hostname, **params},
+            params=params,
             headers={"Authorization": f"Bearer {token}"},
         ) as resp:
             assert resp.status == aiohttp.web.HTTPOk.status_code, await resp.text()
             payload = await resp.json()
         return [job["id"] for job in payload["jobs"]]
+
+    async def _get_job_status(
+        self, client: TestClient[Any, Any], user_name: str, job_id: str
+    ) -> int:
+        token = jwt.encode({"identity": user_name}, "secret", algorithm="HS256")
+        async with client.get(
+            f"/jobs/{job_id}", headers={"Authorization": f"Bearer {token}"}
+        ) as resp:
+            return resp.status
 
     @pytest.mark.parametrize(
         ("cluster_name", "status"),
@@ -235,4 +260,105 @@ class TestJobsHandlerHostname:
 
         assert await self._get_job_ids(client, "user", f"{job.id}.jobs") == [job.id]
         assert await self._get_job_ids(client, "user", f"{job.id}.jobs.second") == []
+        assert await self._get_job_ids(client, "user2", f"{job.id}.jobs") == []
+
+    async def test_shared_job_permission_on_job_path_gives_access(
+        self,
+        client: TestClient[Any, Any],
+        auth_client: _AuthClient,
+        create_job: Callable[..., Awaitable[JobRecord]],
+    ) -> None:
+        job = await create_job(
+            cluster_name="test-cluster",
+            org_name="org",
+            project_name="project",
+            owner="user",
+            status=JobStatus.RUNNING,
+        )
+        auth_client.trees.update(
+            shareduser={f"test-cluster/org/project/{job.id}": "read"}
+        )
+
+        assert await self._get_job_ids(
+            client, "shareduser", cluster_name="test-cluster"
+        ) == [job.id]
+        assert await self._get_job_ids(client, "shareduser", f"{job.id}.jobs") == [
+            job.id
+        ]
+        assert (
+            await self._get_job_status(client, "shareduser", job.id)
+            == aiohttp.web.HTTPOk.status_code
+        )
+
+    async def test_list_applies_shared_job_permission_only_on_job_path(
+        self,
+        client: TestClient[Any, Any],
+        auth_client: _AuthClient,
+        create_job: Callable[..., Awaitable[JobRecord]],
+    ) -> None:
+        job = await create_job(
+            cluster_name="test-cluster",
+            org_name="org",
+            project_name="project",
+            owner="user",
+            status=JobStatus.RUNNING,
+        )
+        auth_client.trees.update(user2={f"test-cluster/org2/project2/{job.id}": "read"})
+
+        assert (
+            await self._get_job_ids(client, "user2", cluster_name="test-cluster") == []
+        )
+        assert (
+            await self._get_job_status(client, "user2", job.id)
+            == aiohttp.web.HTTPForbidden.status_code
+        )
+
+    async def test_hostname_lookup_applies_shared_job_permission_only_on_job_path(
+        self,
+        client: TestClient[Any, Any],
+        auth_client: _AuthClient,
+        create_job: Callable[..., Awaitable[JobRecord]],
+    ) -> None:
+        job = await create_job(
+            cluster_name="test-cluster",
+            org_name="org",
+            project_name="project",
+            owner="user",
+            status=JobStatus.RUNNING,
+        )
+        auth_client.trees.update(user2={f"test-cluster/org2/project2/{job.id}": "read"})
+
+        assert await self._get_job_ids(client, "user2", f"{job.id}.jobs") == []
+
+    @pytest.mark.parametrize(
+        "permission_path",
+        (
+            "second-cluster/org/project",
+            "test-cluster/org2/project",
+            "test-cluster/org/project2",
+        ),
+        ids=("cluster", "org", "project"),
+    )
+    async def test_shared_job_permission_applies_only_when_each_path_part_matches(
+        self,
+        client: TestClient[Any, Any],
+        auth_client: _AuthClient,
+        create_job: Callable[..., Awaitable[JobRecord]],
+        permission_path: str,
+    ) -> None:
+        job = await create_job(
+            cluster_name="test-cluster",
+            org_name="org",
+            project_name="project",
+            owner="user",
+            status=JobStatus.RUNNING,
+        )
+        auth_client.trees.update(user2={f"{permission_path}/{job.id}": "read"})
+
+        assert (
+            await self._get_job_ids(
+                client, "user2", cluster_name=["test-cluster", "second-cluster"]
+            )
+            == []
+        )
         assert await self._get_job_ids(client, "user2", f"{job.id}.jobs") == []

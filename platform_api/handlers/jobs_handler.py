@@ -3,7 +3,7 @@ import json
 import logging
 from collections import defaultdict
 from collections.abc import AsyncIterator, Sequence, Set as AbstractSet
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -983,6 +983,7 @@ class JobsHandler:
                         bulk_job_filter.shared_ids,
                         job_filter=bulk_job_filter.shared_ids_filter,
                     )
+                    if job.to_uri() in bulk_job_filter.shared_uris
                 ]
                 shared_jobs.sort(reverse=not reverse)
         else:
@@ -1207,6 +1208,7 @@ class BulkJobFilter:
 
     shared_ids: set[str]
     shared_ids_filter: JobFilter | None
+    shared_uris: set[URL] = field(default_factory=set)
 
 
 class BulkJobFilterBuilder:
@@ -1225,6 +1227,7 @@ class BulkJobFilterBuilder:
         self._projects_shared_any: set[str] = set()
         self._orgs_shared_any: set[str] = set()
         self._shared_ids: set[str] = set()
+        self._shared_uris: set[URL] = set()
 
     def build(self) -> BulkJobFilter:
         self._traverse_access_tree()
@@ -1234,6 +1237,7 @@ class BulkJobFilterBuilder:
             bulk_filter=bulk_filter,
             shared_ids=self._shared_ids,
             shared_ids_filter=shared_ids_filter,
+            shared_uris=self._shared_uris,
         )
 
     def _traverse_access_tree(self) -> None:
@@ -1340,6 +1344,12 @@ class BulkJobFilterBuilder:
                     # NOTE: it is not entirely clear why we do not add the project to
                     # `_projects_shared_any` here.
                     self._shared_ids.add(name)
+                    self._shared_uris.add(
+                        URL.build(scheme="job", host=cluster_name)
+                        / org_name
+                        / project_name
+                        / name
+                    )
                     continue
 
                 if self._query_filter.name and name != self._query_filter.name:
