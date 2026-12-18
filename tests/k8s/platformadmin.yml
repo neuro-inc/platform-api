@@ -48,6 +48,8 @@ spec:
           value: http://platformnotifications:8080
         - name: NP_ADMIN_NOTIFICATIONS_TOKEN
           value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZGVudGl0eSI6ImNvbXB1dGUifQ.Ry-cSjY7bxAYCwoBnSIOhY0CmgqV7vBe--ngHRknY-M
+        - name: NP_ADMIN_CONSOLE_URL
+          value: https://console.example.com
         - name: NP_LOG_LEVEL
           value: DEBUG
 ---
