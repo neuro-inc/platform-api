@@ -1519,6 +1519,7 @@ class TestBulkJobFilterBuilder:
                 orgs={"test-org"},
             ),
             shared_ids={"job-test-1"},
+            shared_uris={URL("job://test-cluster/test-org/anotheruser/job-test-1")},
             shared_ids_filter=JobFilter(orgs={"test-org"}),
         )
 
@@ -1555,6 +1556,7 @@ class TestBulkJobFilterBuilder:
         assert bulk_filter == BulkJobFilter(
             bulk_filter=None,
             shared_ids={"job-test-1"},
+            shared_uris={URL("job://test-cluster/test-org/anotheruser/job-test-1")},
             shared_ids_filter=JobFilter(projects={"anotheruser"}, orgs={"test-org"}),
         )
 
@@ -1583,6 +1585,7 @@ class TestBulkJobFilterBuilder:
                 orgs={"test-org"},
             ),
             shared_ids={"job-test-1"},
+            shared_uris={URL("job://test-cluster/test-org/anotheruser/job-test-1")},
             shared_ids_filter=JobFilter(
                 projects={"testuser", "anotheruser"},
                 statuses={JobStatus.PENDING},
@@ -1640,6 +1643,7 @@ class TestBulkJobFilterBuilder:
                 orgs={"test-org"},
             ),
             shared_ids={"job-test-1"},
+            shared_uris={URL("job://test-cluster/test-org/anotheruser/job-test-1")},
             shared_ids_filter=JobFilter(name="testname", orgs={"test-org"}),
         )
 
@@ -1663,6 +1667,7 @@ class TestBulkJobFilterBuilder:
                 orgs={"test-org"},
             ),
             shared_ids={"job-test-1"},
+            shared_uris={URL("job://test-cluster/test-org/anotheruser/job-test-1")},
             shared_ids_filter=JobFilter(
                 projects={"anotheruser", "someuser"}, orgs={"test-org"}
             ),
@@ -1707,6 +1712,7 @@ class TestBulkJobFilterBuilder:
         assert bulk_filter == BulkJobFilter(
             bulk_filter=None,
             shared_ids={"job-test-1"},
+            shared_uris={URL("job://test-cluster/test-org/anotheruser/job-test-1")},
             shared_ids_filter=JobFilter(
                 projects={"anotheruser"}, name="testname", orgs={"test-org"}
             ),
