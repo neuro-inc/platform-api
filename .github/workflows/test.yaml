@@ -10,7 +10,7 @@ jobs:
     - name: Checkout commit
       uses: actions/checkout@v7
     - name: Set up Python and Poetry
-      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.0
+      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.1
     - name: Install dependencies
       run: make setup
     - name: Lint
@@ -26,7 +26,7 @@ jobs:
     - name: Checkout commit
       uses: actions/checkout@v7
     - name: Set up Python and Poetry
-      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.0
+      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.1
     - name: Install dependencies
       run: make setup
     - name: Run unit tests
@@ -50,7 +50,7 @@ jobs:
     - name: Checkout commit
       uses: actions/checkout@v7
     - name: Set up Python and Poetry
-      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.0
+      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.1
     - name: Install dependencies
       run: make setup
     - name: Login to ghcr.io
@@ -128,7 +128,7 @@ jobs:
     - name: Checkout commit
       uses: actions/checkout@v7
     - name: Set up Python and Poetry
-      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.0
+      uses: neuro-inc/reuse/.github/actions/setup-python-poetry@v26.12.1
     - name: Login to ghcr.io
       uses: docker/login-action@v4.8.0
       with:
