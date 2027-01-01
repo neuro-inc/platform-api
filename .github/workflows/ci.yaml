@@ -58,3 +58,17 @@ jobs:
       prod_workspaces: ${{ vars.PROD_TFC_WORKSPACES_JSON }}
       variables: |
         platform_api_version=${{ needs.release.outputs.version }}
+
+  deploy_branch:
+    name: Publish deploy branch
+    needs: release
+    if: needs.release.outputs.prerelease == 'true'
+    permissions:
+      contents: write
+      packages: read
+      statuses: read
+    uses: neuro-inc/reuse/.github/workflows/deploy-branch.yaml@d39f38e342e452c7d43794cb3f7fb6ce33b00af5
+    with:
+      environment: development
+      helm_charts: platform-api platform-api-poller
+      version: ${{ needs.release.outputs.version }}
